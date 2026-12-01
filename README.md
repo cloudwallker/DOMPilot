@@ -210,3 +210,5 @@ Browser Harness/CDP；本项目独立采用 Playwright、Pydantic 和兼容 API�
 核心围绕 DOM 观察、受约束动作、顺序执行与轨迹记录组织，便于逐模块阅读和实验。
 
 模块契约、代码规模与验证范围见 [实施说明](docs/implementation.md)。
+
+Run `dompilot trace-summary examples/trace.search.json` to count actions and steps without a recorded decision in a saved trace. 使用该命令可离线统计每类动作和缺失决策的步骤数，输入已有 JSON 轨迹即可。

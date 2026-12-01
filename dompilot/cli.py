@@ -1,5 +1,6 @@
 """Two small entry points: inspect/act manually, or run the model loop."""
 
+from collections import Counter
 import argparse
 import json
 import shlex
@@ -86,9 +87,31 @@ def main(argv=None):
             child.add_argument("--task", required=True)
             child.add_argument("--max-steps", type=int, default=20)
             child.add_argument("--run-dir", type=Path, default=Path("runs"))
+    summary = commands.add_parser("trace-summary", help="summarize a saved local v1 trace")
+    summary.add_argument("path", type=Path, help="JSON file produced by DOMPilot")
     args = parser.parse_args(argv)
     model = None
     try:
+        if args.command == "trace-summary":
+            with args.path.open(encoding="utf-8-sig") as source:
+                trace = json.load(source)
+            if not isinstance(trace, dict) or trace.get("trace_version") != 1 or not isinstance(trace.get("steps"), list):
+                raise ValueError("expected a DOMPilot v1 trace with a steps list")
+            counts = Counter()
+            missing = 0
+            for step in trace["steps"]:
+                if not isinstance(step, dict):
+                    raise ValueError("expected a trace step object")
+                envelope = step.get("decision")
+                decision = envelope.get("decision") if isinstance(envelope, dict) else None
+                action = decision.get("action") if isinstance(decision, dict) else None
+                if isinstance(action, str) and action:
+                    counts[action] += 1
+                else:
+                    missing += 1
+            print(json.dumps({"steps": len(trace["steps"]), "actions": dict(sorted(counts.items())),
+                              "steps_without_decision": missing}, ensure_ascii=False))
+            return 0
         config = RunConfig(
             headless=args.headless,
             max_steps=getattr(args, "max_steps", 20),
