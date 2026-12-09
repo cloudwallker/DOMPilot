@@ -36,7 +36,8 @@ build/
 /e2e/
 /AGENTS.md
 
-# Ship the native input button regression without exposing other local tests.
+# Publish the maintained regression tests.
 !/tests/
 /tests/*
 !/tests/test_input_buttons.py
+!/tests/test_trace_timing.py

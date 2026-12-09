@@ -210,3 +210,13 @@ Browser Harness/CDP；本项目独立采用 Playwright、Pydantic 和兼容 API�
 核心围绕 DOM 观察、受约束动作、顺序执行与轨迹记录组织，便于逐模块阅读和实验。
 
 模块契约、代码规模与验证范围见 [实施说明](docs/implementation.md)。
+
+离线分析已保存轨迹，按模型、操作、观察和等待分别统计耗时、实测步数与最慢步骤。
+新轨迹用 `measured_phases` 区分实测零耗时和跳过的阶段。读取旧轨迹时，有模型回复或操作结果佐证的零耗时会计入；其余含义不明的零值跳过。
+
+Profile a saved trace by model, action, observation and wait time. Each phase reports its measured count and slowest step without exposing prompts or page content.
+New traces mark completed measurements in `measured_phases`, including zero-duration measurements. For older traces, a zero counts only when a recorded model reply or action result confirms that phase ran.
+
+```sh
+python scripts/trace_timing.py examples/trace.search.json
+```
