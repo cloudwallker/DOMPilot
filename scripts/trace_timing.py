@@ -6,13 +6,17 @@ import math
 from pathlib import Path
 
 
-def summarize(data):
+def summarize(data, threshold=None):
+    if threshold is not None and (not math.isfinite(threshold) or threshold < 0):
+        raise ValueError("threshold must be finite and nonnegative")
     if type(data["trace_version"]) is not int or data["trace_version"] != 1:
         raise ValueError("unsupported trace version")
     phase_names = ("llm", "action", "observe", "wait")
     if not isinstance(data["steps"], list):
         raise ValueError("steps must be an array")
     measurements = {name: [] for name in phase_names}
+    peaks = {}
+    exceeded = dict.fromkeys(phase_names, 0)
     for step in data["steps"]:
         if not isinstance(step, dict) or type(step.get("number")) is not int or step["number"] < 1:
             raise ValueError("step number must be a positive integer")
@@ -42,27 +46,34 @@ def summarize(data):
                     or (phase == "action" and step.get("result") is not None)
                 ):
                     continue
-            samples.append((value, step["number"]))
+            samples.append(value)
+            if phase not in peaks or value > peaks[phase][0]:
+                peaks[phase] = value, step["number"]
+            if threshold is not None and value > threshold:
+                exceeded[phase] += 1
     phases = {}
     for phase, samples in measurements.items():
-        slowest = max(samples, key=lambda pair: pair[0]) if samples else None
+        slowest = peaks.get(phase)
         phases[phase] = {
             "measured_steps": len(samples),
-            "total_seconds": round(math.fsum(value for value, _ in samples), 6),
+            "total_seconds": round(math.fsum(samples), 6),
             "slowest_step": slowest[1] if slowest else None,
             "max_seconds": round(slowest[0], 6) if slowest else None,
         }
+        if threshold is not None:
+            phases[phase]["over_threshold"] = exceeded[phase]
     return phases
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path, help="path to the saved input file")
+    parser.add_argument("--over-seconds", type=float, help="count measured phases strictly above this duration")
     args = parser.parse_args()
     try:
         with args.input.open(encoding="utf-8-sig") as source:
             data = json.load(source)
-        result = summarize(data)
+        result = summarize(data, args.over_seconds)
     except (OSError, ValueError, TypeError, KeyError, OverflowError) as exc:
         parser.exit(2, f"Invalid input: {exc}\n")
     print(json.dumps(result, ensure_ascii=True, indent=2, allow_nan=False))

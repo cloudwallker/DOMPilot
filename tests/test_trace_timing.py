@@ -47,3 +47,18 @@ class TraceTimingTests(unittest.TestCase):
                 self.assertEqual(failed.returncode, 2)
                 self.assertFalse(failed.stdout)
                 self.assertNotIn(b"private-marker", failed.stderr)
+
+    def test_threshold_uses_raw_seconds_and_preserves_first_tie(self):
+        from scripts.trace_timing import summarize
+
+        data = {"trace_version": 1, "steps": [
+            {"number": i, "llm_latency": t} for i, t in enumerate([1, 1.0000001, 1.0000001], 1)
+        ]}
+        self.assertNotIn("over_threshold", summarize(data)["llm"])
+        result = summarize(data, 1)
+        self.assertEqual(result["llm"]["over_threshold"], 2)
+        self.assertEqual(result["llm"]["slowest_step"], 2)
+        self.assertEqual(result["observe"]["over_threshold"], 0)
+        for threshold in (-1, float("inf"), float("nan")):
+            with self.assertRaises(ValueError):
+                summarize(data, threshold)

@@ -230,3 +230,7 @@ Use `dompilot run --url about:blank --task-file task.txt` for multiline instruct
 用 `dompilot run --url about:blank --task-file task.txt` 读取多行任务，`--task-file -` 接收标准输入。支持带 BOM 的 UTF-8 文件和末尾换行，空白或超过 2000 字符的任务会在初始化模型前被拒绝。
 
 Run `dompilot trace-summary examples/trace.search.json` to count actions and steps without a recorded decision in a saved trace. 使用该命令可离线统计每类动作和缺失决策的步骤数，输入已有 JSON 轨迹即可。
+
+`python scripts/trace_timing.py examples/trace.search.json --over-seconds 0.5` adds an `over_threshold` count per phase. It compares unrounded measurements and excludes steps exactly at the threshold.
+
+`python scripts/trace_timing.py examples/trace.search.json --over-seconds 0.5` 会按阶段统计耗时严格超过 0.5 秒的步骤数，保存在 `over_threshold` 中。比较使用舍入前的实测值，缺失阶段不计入。
