@@ -211,4 +211,22 @@ Browser Harness/CDP；本项目独立采用 Playwright、Pydantic 和兼容 API�
 
 模块契约、代码规模与验证范围见 [实施说明](docs/implementation.md)。
 
+离线分析已保存轨迹，按模型、操作、观察和等待分别统计耗时、实测步数与最慢步骤。
+新轨迹用 `measured_phases` 区分实测零耗时和跳过的阶段。读取旧轨迹时，有模型回复或操作结果佐证的零耗时会计入；其余含义不明的零值跳过。
+
+Profile a saved trace by model, action, observation and wait time. Each phase reports its measured count and slowest step without exposing prompts or page content.
+New traces mark completed measurements in `measured_phases`, including zero-duration measurements. For older traces, a zero counts only when a recorded model reply or action result confirms that phase ran.
+
+```sh
+python scripts/trace_timing.py examples/trace.search.json
+```
+
+For bounded runs, add `--max-seconds 45 --max-waits 2 --max-failures 3` to `dompilot run`. The defaults are 180 seconds, 3 waits and 3 failures. Invalid budgets are rejected before model setup.
+
+在 `dompilot run` 后增加 `--max-seconds 45 --max-waits 2 --max-failures 3` 可指定时间、等待次数和失败次数上限，默认分别为 180 秒、3 次、3 次。非法预算会在初始化模型前被拒绝。
+
+Use `dompilot run --url about:blank --task-file task.txt` for multiline instructions, or `--task-file -` for stdin. UTF-8 files may include a BOM and one trailing newline. Empty tasks and tasks longer than 2,000 characters fail before model setup.
+
+用 `dompilot run --url about:blank --task-file task.txt` 读取多行任务，`--task-file -` 接收标准输入。支持带 BOM 的 UTF-8 文件和末尾换行，空白或超过 2000 字符的任务会在初始化模型前被拒绝。
+
 Run `dompilot trace-summary examples/trace.search.json` to count actions and steps without a recorded decision in a saved trace. 使用该命令可离线统计每类动作和缺失决策的步骤数，输入已有 JSON 轨迹即可。

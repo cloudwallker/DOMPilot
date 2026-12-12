@@ -170,6 +170,7 @@ class Agent:
                         "omitted": 0,
                         "input_chars": 0,
                         "usage": None,
+                        "measured_phases": [],
                         "llm_latency": 0.0,
                         "action": None,
                         "reason": None,
@@ -211,6 +212,7 @@ class Agent:
                         reply = self.model.decide(current)
                     except ModelError as exc:
                         step["llm_latency"] = time.monotonic() - model_start
+                        step["measured_phases"].append("llm")
                         metrics.llm_latency += step["llm_latency"]
                         metrics.api_calls += exc.api_calls
                         metrics.record_usage(exc.input_tokens, exc.output_tokens)
@@ -237,9 +239,11 @@ class Agent:
                             status, reason = "stopped", "max_seconds"
                             break
                         snapshot, step["observe_latency"] = observe()
+                        step["measured_phases"].append("observe")
                         persist()
                         continue
                     step["llm_latency"] = time.monotonic() - model_start
+                    step["measured_phases"].append("llm")
                     metrics.llm_latency += step["llm_latency"]
                     if isinstance(reply, ModelReply):
                         metrics.api_calls += reply.api_calls
@@ -287,6 +291,7 @@ class Agent:
                             status, reason = "stopped", "max_seconds"
                             break
                         snapshot, step["observe_latency"] = observe()
+                        step["measured_phases"].append("observe")
                         persist()
                         continue
 
@@ -369,6 +374,7 @@ class Agent:
                             "side_effect_possible": True,
                         }
                     step["action_latency"] = time.monotonic() - action_start
+                    step["measured_phases"].append("action")
                     metrics.action_latency += step["action_latency"]
                     # An action may have changed the page even when it failed. Save that fact first.
                     persist()
@@ -393,11 +399,13 @@ class Agent:
                             status, reason = "error", "browser_closed"
                             break
                     step["wait_latency"] = time.monotonic() - settle_start
+                    step["measured_phases"].append("wait")
                     metrics.wait_latency += step["wait_latency"]
                     if remaining() <= 0:
                         status, reason = "stopped", "max_seconds"
                         break
                     snapshot, step["observe_latency"] = observe()
+                    step["measured_phases"].append("observe")
                     persist()
                     block = snapshot.blocked_reason or getattr(browser, "blocked_reason", None)
                     if block:

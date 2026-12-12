@@ -84,8 +84,13 @@ def main(argv=None):
         child.add_argument("--url", required=True)
         child.add_argument("--headless", action="store_true")
         if name == "run":
-            child.add_argument("--task", required=True)
+            task_input = child.add_mutually_exclusive_group(required=True)
+            task_input.add_argument("--task")
+            task_input.add_argument("--task-file", type=Path, help="UTF-8 file or - for stdin")
             child.add_argument("--max-steps", type=int, default=20)
+            child.add_argument("--max-seconds", type=float, default=180, help="run time budget")
+            child.add_argument("--max-waits", type=int, default=3, help="consecutive WAIT limit")
+            child.add_argument("--max-failures", type=int, default=3, help="failure limit")
             child.add_argument("--run-dir", type=Path, default=Path("runs"))
     summary = commands.add_parser("trace-summary", help="summarize a saved local v1 trace")
     summary.add_argument("path", type=Path, help="JSON file produced by DOMPilot")
@@ -115,12 +120,28 @@ def main(argv=None):
         config = RunConfig(
             headless=args.headless,
             max_steps=getattr(args, "max_steps", 20),
+            max_seconds=getattr(args, "max_seconds", 180),
+            max_waits=getattr(args, "max_waits", 3),
+            max_failures=getattr(args, "max_failures", 3),
             run_dir=getattr(args, "run_dir", Path("runs")),
         )
         if args.command == "manual":
             return manual(args.url, config)
+        task = args.task
+        if args.task_file is not None:
+            try:
+                if args.task_file == Path("-"):
+                    task = sys.stdin.read(2004)
+                else:
+                    with args.task_file.open(encoding="utf-8-sig") as stream:
+                        task = stream.read(2004)
+            except (OSError, UnicodeError):
+                raise ValueError("无法读取 UTF-8 任务文件") from None
+            task = task.removeprefix("\ufeff").removesuffix("\n").removesuffix("\r")
+        if not task.strip() or len(task) > 2000:
+            raise ValueError("任务须为 1 到 2000 个字符，不能全为空白")
         model = OpenAIModel.from_env()
-        result = Agent(model, config).run(args.url, args.task)
+        result = Agent(model, config).run(args.url, task)
         if result.status == "done_unverified":
             print("模型认为任务完成，尚未独立验证。")
         print(json.dumps(result.model_dump(mode="json"), ensure_ascii=False, indent=2))
