@@ -85,6 +85,9 @@ def main(argv=None):
         if name == "run":
             child.add_argument("--task", required=True)
             child.add_argument("--max-steps", type=int, default=20)
+            child.add_argument("--max-seconds", type=float, default=180, help="run time budget")
+            child.add_argument("--max-waits", type=int, default=3, help="consecutive WAIT limit")
+            child.add_argument("--max-failures", type=int, default=3, help="failure limit")
             child.add_argument("--run-dir", type=Path, default=Path("runs"))
     args = parser.parse_args(argv)
     model = None
@@ -92,6 +95,9 @@ def main(argv=None):
         config = RunConfig(
             headless=args.headless,
             max_steps=getattr(args, "max_steps", 20),
+            max_seconds=getattr(args, "max_seconds", 180),
+            max_waits=getattr(args, "max_waits", 3),
+            max_failures=getattr(args, "max_failures", 3),
             run_dir=getattr(args, "run_dir", Path("runs")),
         )
         if args.command == "manual":

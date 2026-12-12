@@ -220,3 +220,7 @@ New traces mark completed measurements in `measured_phases`, including zero-dura
 ```sh
 python scripts/trace_timing.py examples/trace.search.json
 ```
+
+For bounded runs, add `--max-seconds 45 --max-waits 2 --max-failures 3` to `dompilot run`. The defaults are 180 seconds, 3 waits and 3 failures. Invalid budgets are rejected before model setup.
+
+在 `dompilot run` 后增加 `--max-seconds 45 --max-waits 2 --max-failures 3` 可指定时间、等待次数和失败次数上限，默认分别为 180 秒、3 次、3 次。非法预算会在初始化模型前被拒绝。

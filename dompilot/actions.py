@@ -12,6 +12,8 @@ class StrictModel(BaseModel):
 
 
 class RunConfig(StrictModel):
+    model_config = ConfigDict(allow_inf_nan=False)
+
     headless: bool = False
     max_steps: int = Field(default=20, ge=1)
     max_failures: int = Field(default=3, ge=1)

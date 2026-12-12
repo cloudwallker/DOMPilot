@@ -41,3 +41,4 @@ build/
 /tests/*
 !/tests/test_input_buttons.py
 !/tests/test_trace_timing.py
+!/tests/test_run_limits.py
