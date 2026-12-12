@@ -224,3 +224,7 @@ python scripts/trace_timing.py examples/trace.search.json
 For bounded runs, add `--max-seconds 45 --max-waits 2 --max-failures 3` to `dompilot run`. The defaults are 180 seconds, 3 waits and 3 failures. Invalid budgets are rejected before model setup.
 
 在 `dompilot run` 后增加 `--max-seconds 45 --max-waits 2 --max-failures 3` 可指定时间、等待次数和失败次数上限，默认分别为 180 秒、3 次、3 次。非法预算会在初始化模型前被拒绝。
+
+Use `dompilot run --url about:blank --task-file task.txt` for multiline instructions, or `--task-file -` for stdin. UTF-8 files may include a BOM and one trailing newline. Empty tasks and tasks longer than 2,000 characters fail before model setup.
+
+用 `dompilot run --url about:blank --task-file task.txt` 读取多行任务，`--task-file -` 接收标准输入。支持带 BOM 的 UTF-8 文件和末尾换行，空白或超过 2000 字符的任务会在初始化模型前被拒绝。
