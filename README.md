@@ -228,3 +228,5 @@ For bounded runs, add `--max-seconds 45 --max-waits 2 --max-failures 3` to `domp
 Use `dompilot run --url about:blank --task-file task.txt` for multiline instructions, or `--task-file -` for stdin. UTF-8 files may include a BOM and one trailing newline. Empty tasks and tasks longer than 2,000 characters fail before model setup.
 
 用 `dompilot run --url about:blank --task-file task.txt` 读取多行任务，`--task-file -` 接收标准输入。支持带 BOM 的 UTF-8 文件和末尾换行，空白或超过 2000 字符的任务会在初始化模型前被拒绝。
+
+Run `dompilot trace-summary examples/trace.search.json` to count actions and steps without a recorded decision in a saved trace. 使用该命令可离线统计每类动作和缺失决策的步骤数，输入已有 JSON 轨迹即可。
