@@ -234,3 +234,9 @@ Run `dompilot trace-summary examples/trace.search.json` to count actions and ste
 `python scripts/trace_timing.py examples/trace.search.json --over-seconds 0.5` adds an `over_threshold` count per phase. It compares unrounded measurements and excludes steps exactly at the threshold.
 
 `python scripts/trace_timing.py examples/trace.search.json --over-seconds 0.5` 会按阶段统计耗时严格超过 0.5 秒的步骤数，保存在 `over_threshold` 中。比较使用舍入前的实测值，缺失阶段不计入。
+
+## Compare two traces / 比较两次执行耗时
+
+Run `python scripts/trace_timing.py new.json --baseline old.json` to compare average seconds per measured step for each phase. Means use phase totals rounded to microseconds. A positive delta means a slower phase. Missing measurements on either side produce a null delta.
+
+用 `python scripts/trace_timing.py new.json --baseline old.json` 按阶段对比每次实测的平均耗时。均值按保留六位小数的阶段总秒数计算，差值为正表示变慢，任一侧没有实测数据时差值为 `null`。

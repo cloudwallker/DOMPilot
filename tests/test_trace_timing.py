@@ -62,3 +62,25 @@ class TraceTimingTests(unittest.TestCase):
         for threshold in (-1, float("inf"), float("nan")):
             with self.assertRaises(ValueError):
                 summarize(data, threshold)
+
+    def test_baseline_compares_measured_means_without_page_content(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            args = [sys.executable, str(SCRIPT)]
+            for name, times in (("new", [1, 2]), ("old", [2])):
+                path = Path(tmp) / name
+                trace = {"trace_version": 1, "steps": [
+                    {"number": i, "llm_latency": t, "prompt": "private-marker"}
+                    for i, t in enumerate(times, 1)
+                ]}
+                path.write_text(json.dumps(trace), encoding="utf-8")
+                if name == "old":
+                    args.append("--baseline")
+                args.append(str(path))
+            output = subprocess.check_output(args)
+            report = json.loads(output)
+            self.assertNotIn(b"private-marker", output)
+            self.assertEqual(report["llm"]["mean_delta_seconds"], -0.5)
+            self.assertEqual(report["llm"]["baseline_steps"], 1)
+            self.assertIsNone(report["action"]["mean_delta_seconds"])
+            path.write_text("{}", encoding="utf-8")
+            self.assertEqual(subprocess.run(args, capture_output=True).returncode, 2)

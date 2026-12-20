@@ -65,15 +65,39 @@ def summarize(data, threshold=None):
     return phases
 
 
+def compare_phases(current, baseline):
+    """Compare per-measurement means even when traces have different lengths."""
+    report = {}
+    for phase in ("llm", "action", "observe", "wait"):
+        def mean(samples):
+            count = samples["measured_steps"]
+            return samples["total_seconds"] / count if count else None
+
+        now, prior = mean(current[phase]), mean(baseline[phase])
+        delta = None if now is None or prior is None else round(now - prior, 6)
+        report[phase] = {
+            **current[phase],
+            "baseline_steps": baseline[phase]["measured_steps"],
+            "baseline_mean_seconds": None if prior is None else round(prior, 6),
+            "mean_seconds": None if now is None else round(now, 6),
+            "mean_delta_seconds": delta,
+        }
+    return report
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path, help="path to the saved input file")
     parser.add_argument("--over-seconds", type=float, help="count measured phases strictly above this duration")
+    parser.add_argument("--baseline", type=Path, help="compare per-phase means against an earlier trace")
     args = parser.parse_args()
     try:
         with args.input.open(encoding="utf-8-sig") as source:
             data = json.load(source)
         result = summarize(data, args.over_seconds)
+        if args.baseline:
+            with args.baseline.open(encoding="utf-8-sig") as source:
+                result = compare_phases(result, summarize(json.load(source)))
     except (OSError, ValueError, TypeError, KeyError, OverflowError) as exc:
         parser.exit(2, f"Invalid input: {exc}\n")
     print(json.dumps(result, ensure_ascii=True, indent=2, allow_nan=False))
